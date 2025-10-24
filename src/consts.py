@@ -1,0 +1,1 @@
+APP_NAME = 'PySide6 License Key'

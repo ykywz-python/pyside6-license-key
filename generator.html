@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>License Key Generator</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f23;
+            --bg-secondary: #20203c;
+            --bg-tertiary: #0f172a;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-primary: #3b82f6;
+            --accent-danger: #d96d65;
+            --border-color: #334155;
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+            --radius-md: 0.375rem;
+            --radius-lg: 0.5rem;
+            --transition-fast: 150ms ease-in-out;
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.5);
+        }
+
+        body {
+            font-family: var(--font-family);
+            margin: 0;
+            padding: 2rem;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--bg-secondary);
+            padding: 2rem;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+        }
+        h1 {
+            text-align: center;
+            color: var(--text-primary);
+            margin-bottom: 1.5rem;
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-sizing: border-box;
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        .warning {
+            color: var(--accent-danger);
+            font-weight: bold;
+        }
+        .info {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: var(--accent-primary);
+            color: var(--text-primary);
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color var(--transition-fast);
+        }
+        button:hover {
+            filter: brightness(1.2);
+        }
+        #result {
+            margin-top: 1.5rem;
+            padding: 1.25rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            word-wrap: break-word;
+            font-family: var(--font-mono);
+            color: var(--text-secondary);
+            position: relative;
+        }
+        #copyResultBtn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            width: auto;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.8rem;
+            background-color: var(--border-color);
+        }
+    </style>
+    <!-- Using a CDN for the UUID library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/uuid/8.3.2/uuid.min.js"></script>
+</head>
+<body>
+
+<div class="container">
+    <h1>License Key Generator</h1>
+
+    <div class="form-group">
+        <label for="secretKey" class="warning">SECRET_KEY (Keep this private!)</label>
+        <input type="text" id="secretKey" value="your-super-secret-key-that-no-one-should-know">
+    </div>
+
+    <div class="form-group">
+        <label for="machineId">Machine ID</label>
+        <input type="text" id="machineId" placeholder="Paste machine ID from target computer">
+        <p class="info">Get this from the user's machine by running the Python app or a helper script.</p>
+    </div>
+
+    <div class="form-group">
+        <label for="licenseType">License Type</label>
+        <select id="licenseType">
+            <option value="standard">Standard</option>
+            <option value="lifetime">Lifetime</option>
+        </select>
+    </div>
+
+    <div class="form-group" id="expiryDurationGroup">
+        <label>License Duration (from now)</label>
+        <div style="display: flex; gap: 10px;">
+            <div>
+                <label for="addYears">Years</label><input type="number" id="addYears" value="1" min="0" style="width: 100%;">
+            </div>
+            <div>
+                <label for="addMonths">Months</label><input type="number" id="addMonths" value="0" min="0" style="width: 100%;">
+            </div>
+            <div>
+                <label for="addDays">Days</label><input type="number" id="addDays" value="0" min="0" style="width: 100%;">
+            </div>
+            <div>
+                <label for="addHours">Hours</label><input type="number" id="addHours" value="0" min="0" style="width: 100%;">
+            </div>
+        </div>
+        <p class="info">Set the duration for non-lifetime licenses.</p>
+    </div>
+
+    <button id="generateBtn">Generate Key</button>
+
+    <div id="result">
+        Your generated key will appear here...
+        <button id="copyResultBtn" style="display: none;">Copy</button>
+    </div>
+</div>
+
+<script>
+    // DOM Elements
+    const secretKeyInput = document.getElementById('secretKey');
+    const machineIdInput = document.getElementById('machineId');
+    const licenseTypeSelect = document.getElementById('licenseType');
+    const expiryDurationGroup = document.getElementById('expiryDurationGroup');
+    const addYearsInput = document.getElementById('addYears');
+    const addMonthsInput = document.getElementById('addMonths');
+    const addDaysInput = document.getElementById('addDays');
+    const addHoursInput = document.getElementById('addHours');
+    const generateBtn = document.getElementById('generateBtn');
+    const resultDiv = document.getElementById('result');
+    const copyResultBtn = document.getElementById('copyResultBtn');
+
+    // CRC32 implementation in JavaScript to match Python's zlib.crc32
+    function crc32(str) {
+        const table = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+            let c = i;
+            for (let j = 0; j < 8; j++) {
+                c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+            }
+            table[i] = c;
+        }
+        let crc = -1;
+        for (let i = 0; i < str.length; i++) {
+            crc = (crc >>> 8) ^ table[(crc ^ str.charCodeAt(i)) & 0xFF];
+        }
+        crc = (crc ^ -1) >>> 0; // Ensure unsigned 32-bit integer
+        return crc.toString(16).padStart(8, '0');
+    }
+
+    // SHA-256 hashing function using the browser's built-in Crypto API
+    async function sha256(message) {
+        const msgBuffer = new TextEncoder().encode(message);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // This function is a placeholder to demonstrate what the Python script does.
+    // The actual machine ID must be generated on the target machine.
+    function getMachineIdJs(machineIdString) {
+        // In a real scenario, you'd collect system info. Here, we just hash the input
+        // to show that the generator page needs the final hashed ID.
+        return machineIdString; // The user must provide the final hashed ID.
+    }
+
+    // Main key generation logic, mirroring the Python script
+    async function generateKey() {
+        const secretKey = secretKeyInput.value;
+        const machineId = machineIdInput.value;
+        const licenseType = licenseTypeSelect.value.toUpperCase();
+
+        if (!secretKey || !machineId) {
+            resultDiv.textContent = "Error: Please fill in all fields.";
+            resultDiv.style.color = 'red';
+            return;
+        }
+
+        // 1. Generate a short random part for the key
+        const keyUuidPart = uuid.v4().replace(/-/g, '').substring(0, 8).toUpperCase();
+
+        // 2. Determine expiry string
+        let expiryStr;
+        if (licenseType === 'LIFETIME') {
+            expiryStr = 'LIFETIME';
+        } else {
+            const addYears = parseInt(addYearsInput.value, 10) || 0;
+            const addMonths = parseInt(addMonthsInput.value, 10) || 0;
+            const addDays = parseInt(addDaysInput.value, 10) || 0;
+            const addHours = parseInt(addHoursInput.value, 10) || 0;
+
+            if (addYears < 0 || addMonths < 0 || addDays < 0 || addHours < 0) {
+                resultDiv.textContent = "Error: Duration values must be zero or positive.";
+                resultDiv.style.color = 'red';
+                return;
+            }
+
+            const expiryDate = new Date();
+            expiryDate.setFullYear(expiryDate.getFullYear() + addYears);
+            expiryDate.setMonth(expiryDate.getMonth() + addMonths);
+            expiryDate.setDate(expiryDate.getDate() + addDays);
+            expiryDate.setHours(expiryDate.getHours() + addHours);
+
+            const year = String(expiryDate.getFullYear()).padStart(4, '0');
+            const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
+            const day = String(expiryDate.getDate()).padStart(2, '0');
+            const hour = String(expiryDate.getHours()).padStart(2, '0');
+            const minute = String(expiryDate.getMinutes()).padStart(2, '0');
+            const second = String(expiryDate.getSeconds()).padStart(2, '0');
+
+            expiryStr = `${year}${month}${day}${hour}${minute}${second}`;
+        }
+
+        // 3. Calculate checksum
+        const hashInput = `${keyUuidPart}${licenseType}${expiryStr}${machineId}${secretKey}`;
+        const fullHash = await sha256(hashInput);
+        const checksum = fullHash.substring(0, 8).toUpperCase();
+
+        // 4. Format the final key
+        const finalKey = `${keyUuidPart}-${expiryStr}-${checksum}`;
+        resultDiv.textContent = finalKey;
+        resultDiv.style.color = 'var(--text-primary)';
+        copyResultBtn.style.display = 'block'; // Show the copy button
+        resultDiv.appendChild(copyResultBtn); // Ensure button is inside
+    }
+
+    function copyResult() {
+        const key = resultDiv.textContent.replace('Copy', '').trim();
+        if (key && key !== 'Your generated key will appear here...') {
+            navigator.clipboard.writeText(key).then(() => {
+                const originalText = copyResultBtn.textContent;
+                copyResultBtn.textContent = 'Copied!';
+                copyResultBtn.disabled = true;
+                setTimeout(() => {
+                    copyResultBtn.textContent = originalText;
+                    copyResultBtn.disabled = false;
+                }, 1500);
+            });
+        }
+    }
+
+    function saveInputs() {
+        localStorage.setItem('gen_secretKey', secretKeyInput.value);
+        localStorage.setItem('gen_machineId', machineIdInput.value);
+        localStorage.setItem('gen_licenseType', licenseTypeSelect.value);
+        localStorage.setItem('gen_addYears', addYearsInput.value);
+        localStorage.setItem('gen_addMonths', addMonthsInput.value);
+        localStorage.setItem('gen_addDays', addDaysInput.value);
+        localStorage.setItem('gen_addHours', addHoursInput.value);
+    }
+
+    function loadInputs() {
+        secretKeyInput.value = localStorage.getItem('gen_secretKey') || 'your-super-secret-key-that-no-one-should-know';
+        machineIdInput.value = localStorage.getItem('gen_machineId') || '';
+        licenseTypeSelect.value = localStorage.getItem('gen_licenseType') || 'standard';
+        addYearsInput.value = localStorage.getItem('gen_addYears') || '1';
+        addMonthsInput.value = localStorage.getItem('gen_addMonths') || '0';
+        addDaysInput.value = localStorage.getItem('gen_addDays') || '0';
+        addHoursInput.value = localStorage.getItem('gen_addHours') || '0';
+    }
+
+    // Event Listeners
+    generateBtn.addEventListener('click', generateKey);
+    copyResultBtn.addEventListener('click', copyResult);
+    // Hide/show date/time inputs based on license type
+    licenseTypeSelect.addEventListener('change', () => {
+        expiryDurationGroup.style.display = licenseTypeSelect.value === 'lifetime' ? 'none' : 'block';
+        saveInputs();
+    });
+
+    // Load saved inputs on page load
+    loadInputs();
+    // Trigger change event on load to set initial UI state
+    licenseTypeSelect.dispatchEvent(new Event('change'));
+
+    // Save other inputs on change
+    [secretKeyInput, machineIdInput, addYearsInput, addMonthsInput, addDaysInput, addHoursInput].forEach(input => {
+        input.addEventListener('input', saveInputs);
+    });
+</script>
+
+</body>
+</html>
